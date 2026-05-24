@@ -1,7 +1,31 @@
 #include <iostream>
+#include <cctype>
 #include <string>
+#include <vector>
+#include <stdexcept>
 
-bool match_pattern(const std::string& input_line, const std::string& pattern) {
+
+std::vector<std::string> tokenize(const std::string& pattern){
+    std::vector<std::string> tokens;
+    size_t i = 0;
+    while (i < pattern.size()){
+        if (pattern[i] == '\\' && i + 1 < pattern.size()){
+            tokens.push_back(pattern.substr(i, 2));
+            i += 2;
+          }
+        else if(pattern[i] == '['){
+          size_t end = pattern.find(']', i);
+          tokens.push_back(pattern.substr(i, end - i + 1));
+          i = end + 1;
+        }
+        else{
+          tokens.push_back(std::string(1, pattern[i]));
+          i++;
+        }
+      }
+    return tokens;
+}
+bool matchSingle(const std::string& input_line, const std::string& pattern){
     if (pattern.length() == 1) {
         return input_line.find(pattern) != std::string::npos;
     }
@@ -31,8 +55,9 @@ bool match_pattern(const std::string& input_line, const std::string& pattern) {
     }
     return false;
     }
+
     //negative character classes
-    else if(pattern.front() == '[' && pattern[1] == "^" && pattern.back() == ']'){
+    else if(pattern.front() == '[' && pattern[1] == '^' && pattern.back() == ']'){
       std::string char_class = pattern.substr(2, pattern.size() -3);
       for(char c : input_line){
         if (char_class.find(c) == std::string::npos){
@@ -45,6 +70,24 @@ bool match_pattern(const std::string& input_line, const std::string& pattern) {
     else {
         throw std::runtime_error("Unhandled pattern " + pattern);
     }
+}
+
+
+bool match_pattern(const std::string& input_line, const std::string& pattern) {
+    std::vector <std::string> tokens = tokenize(pattern);
+    for(size_t start = 0; start < input_line.size(); start++){
+        bool match = true;
+        for(size_t i = 0; i < tokens.size(); i++){
+            if(start + i >= input_line.size() || !matchSingle(std::string(1, input_line[start + i]), tokens[i])){
+              match = false;
+              break;
+            }
+        }
+        if (match){
+          return true;
+        }
+    }
+    return false;
 }
 
 int main(int argc, char* argv[]) {
@@ -66,16 +109,16 @@ int main(int argc, char* argv[]) {
     }
 
     std::string input_line;
-    std::getline(std::cin, input_line);
-    
-     try {
-         if (match_pattern(input_line, pattern)) {
-             return 0;
-         } else {
-             return 1;
-         }
-     } catch (const std::runtime_error& e) {
-         std::cerr << e.what() << std::endl;
-         return 1;
-     }
+
+    try {
+        while (std::getline(std::cin, input_line)) {
+            if (match_pattern(input_line, pattern)) {
+                std::cout << input_line << std::endl;
+            }
+        }
+        return 0;
+    } catch (const std::runtime_error& e) {
+        std::cerr << e.what() << std::endl;
+        return 1;
+    }
 }
