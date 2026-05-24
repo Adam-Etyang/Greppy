@@ -21,6 +21,27 @@ bool match_pattern(const std::string& input_line, const std::string& pattern) {
         }
         return false;
     }
+    // postive character classes
+    else if (pattern.front() == '[' && pattern.back() == ']'){
+    std::string char_class = pattern.substr(1, pattern.size() -2);
+    for (char c : input_line){
+        if (char_class.find(c) != std::string::npos){
+          return true;
+        }
+    }
+    return false;
+    }
+    //negative character classes
+    else if(pattern.front() == '[' && pattern[1] == "^" && pattern.back() == ']'){
+      std::string char_class = pattern.substr(2, pattern.size() -3);
+      for(char c : input_line){
+        if (char_class.find(c) == std::string::npos){
+          return true;
+        }
+      }
+      return false;
+    }
+
     else {
         throw std::runtime_error("Unhandled pattern " + pattern);
     }
